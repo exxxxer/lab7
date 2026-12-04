@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import time
 from typing import Any
 from fastapi import APIRouter, BackgroundTasks, HTTPException
@@ -9,13 +10,14 @@ from app.tasks import sync_cpu_bound
 
 notify_router = APIRouter(prefix="/notify", tags=["notifications"])
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+logger = logging.getLogger(__name__)
 received_callbacks: list[dict] = []  # демонстрационный приёмник; не хранилище задач
 
 
 def send_email(email: str, message: str) -> None:
     """Только имитация; письма реально не отправляются."""
     time.sleep(2)
-    print(f"Email sent to {email}: {message}", flush=True)
+    logger.info("Email sent to %s: %s [simulation]", email, message)
 
 
 @notify_router.post("/email")
@@ -44,6 +46,7 @@ async def compute_sync(data: dict[str, Any]):
 @router.post("/callback-receiver", tags=["callback-demo"])
 async def receive_callback(payload: dict):
     received_callbacks.append(payload)
+    logger.info("Received callback for task %s", payload.get("task_id"))
     return {"received": True}
 
 

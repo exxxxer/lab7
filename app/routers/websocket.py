@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 @router.websocket("/ws/task/{task_id}")
 async def websocket_task_status(websocket: WebSocket, task_id: str):
     await websocket.accept()
+    logger.info("WebSocket connected for task %s", task_id)
     try:
         while True:
             task = await get_task(task_id)

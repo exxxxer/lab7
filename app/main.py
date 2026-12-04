@@ -2,8 +2,12 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from app.config import settings
+from app.logging_setup import setup_logging
 from app.queue import worker_loop
 from app.routers import tasks, websocket
+
+
+setup_logging()
 
 
 @asynccontextmanager
