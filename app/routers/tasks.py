@@ -24,7 +24,8 @@ from app.tasks import long_running_task
 @router.post("/process")
 async def start_processing(input_data: dict, background_tasks: BackgroundTasks):
     task_id = await create_task()
-    background_tasks.add_task(long_running_task, task_id, input_data)
+    from app.queue import task_queue
+    await task_queue.put((task_id, input_data))
     return {"task_id": task_id}
 
 
