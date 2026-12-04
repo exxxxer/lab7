@@ -12,3 +12,9 @@ async def long_running_task(task_id: str, input_data: dict):
         await update_task(task_id, "completed", {"output": f"Processed {input_data.get('name', 'unknown')}"})
     except Exception as exc:
         await update_task(task_id, "error", {"error": str(exc)})
+
+
+def sync_cpu_bound(data: dict) -> dict:
+    import time
+    time.sleep(3)
+    return {"computed": data.get("value", 0) * 2}

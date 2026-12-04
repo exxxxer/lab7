@@ -34,3 +34,12 @@ async def get_task_status(task_id: str):
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
+
+from app.tasks import sync_cpu_bound
+import asyncio
+
+
+@router.post("/compute")
+async def compute_sync(data: dict):
+    result = await asyncio.to_thread(sync_cpu_bound, data)
+    return result
