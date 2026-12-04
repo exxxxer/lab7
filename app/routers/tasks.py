@@ -1,12 +1,19 @@
+import asyncio
 import time
-from fastapi import APIRouter, BackgroundTasks
+from typing import Any
+from fastapi import APIRouter, BackgroundTasks, HTTPException
+from pydantic import BaseModel, Field, HttpUrl
+from app.storage import create_task, get_task
+from app.queue import task_queue
+from app.tasks import sync_cpu_bound
 
 notify_router = APIRouter(prefix="/notify", tags=["notifications"])
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+received_callbacks: list[dict] = []  # демонстрационный приёмник; не хранилище задач
 
 
 def send_email(email: str, message: str) -> None:
-    """Учебная имитация отправки письма: реальный SMTP не используется."""
+    """Только имитация; письма реально не отправляются."""
     time.sleep(2)
     print(f"Email sent to {email}: {message}", flush=True)
 
@@ -16,17 +23,33 @@ async def notify_email(email: str, message: str, background_tasks: BackgroundTas
     background_tasks.add_task(send_email, email, message)
     return {"status": "email will be sent in background"}
 
-from fastapi import HTTPException
-from app.storage import create_task, get_task
-from app.tasks import long_running_task
+
+class ProcessRequest(BaseModel):
+    name: str = Field(..., min_length=1, examples=["test"])
+    callback_url: HttpUrl | None = Field(default=None, description="URL из разрешённого списка CALLBACK_ALLOWED_URLS")
 
 
 @router.post("/process")
-async def start_processing(input_data: dict, background_tasks: BackgroundTasks):
+async def start_processing(input_data: ProcessRequest):
     task_id = await create_task()
-    from app.queue import task_queue
-    await task_queue.put((task_id, input_data))
+    await task_queue.put((task_id, input_data.model_dump(mode="json")))
     return {"task_id": task_id}
+
+
+@router.post("/compute")
+async def compute_sync(data: dict[str, Any]):
+    return await asyncio.to_thread(sync_cpu_bound, data)
+
+
+@router.post("/callback-receiver", tags=["callback-demo"])
+async def receive_callback(payload: dict):
+    received_callbacks.append(payload)
+    return {"received": True}
+
+
+@router.get("/received-callbacks", tags=["callback-demo"])
+async def received():
+    return received_callbacks[-20:]
 
 
 @router.get("/{task_id}")
@@ -35,12 +58,3 @@ async def get_task_status(task_id: str):
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
-
-from app.tasks import sync_cpu_bound
-import asyncio
-
-
-@router.post("/compute")
-async def compute_sync(data: dict):
-    result = await asyncio.to_thread(sync_cpu_bound, data)
-    return result

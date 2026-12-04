@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     task_ttl_seconds: int = 3600
     task_steps: int = 10
     task_step_delay: float = 1.0
-    callback_allowed_hosts: str = "127.0.0.1,localhost"
+    callback_allowed_urls: str = "http://127.0.0.1:8000/tasks/callback-receiver"
     storage_backend: str = "redis"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

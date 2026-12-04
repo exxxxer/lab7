@@ -11,11 +11,14 @@ async def create_task() -> str:
     return task_id
 
 
-async def update_task(task_id: str, status: str, result=None):
+async def update_task(task_id: str, status: str | None = None, result=None, fields: dict | None = None):
     if task_id in tasks_storage:
-        tasks_storage[task_id]["status"] = status
+        if status is not None:
+            tasks_storage[task_id]["status"] = status
         if result is not None:
             tasks_storage[task_id]["result"] = result
+        if fields:
+            tasks_storage[task_id].update(fields)
 
 
 async def get_task(task_id: str):

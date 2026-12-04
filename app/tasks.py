@@ -1,6 +1,7 @@
 import asyncio
 from app.config import settings
-from app.storage import update_task
+from app.storage import update_task, get_task
+from app.callbacks import deliver_callback
 
 
 async def long_running_task(task_id: str, input_data: dict):
