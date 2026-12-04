@@ -1,6 +1,6 @@
 import asyncio
 from app.config import settings
-from app.storage import update_task, get_task
+from app.storage import update_task
 from app.callbacks import deliver_callback
 
 
@@ -11,7 +11,10 @@ async def long_running_task(task_id: str, input_data: dict):
         for step in range(1, settings.task_steps + 1):
             await asyncio.sleep(settings.task_step_delay)
             await update_task(task_id, "running", {"progress": step, "total": settings.task_steps})
-        await update_task(task_id, "completed", {"output": f"Processed {input_data.get('name', 'unknown')}"})
+        result = {"output": f"Processed {input_data.get('name', 'unknown')}"}
+        await update_task(task_id, "completed", result)
+        if input_data.get("callback_url"):
+            await deliver_callback(task_id, str(input_data["callback_url"]), result)
     except Exception as exc:
         await update_task(task_id, "error", {"error": str(exc)})
 
