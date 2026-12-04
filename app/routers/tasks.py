@@ -15,3 +15,22 @@ def send_email(email: str, message: str) -> None:
 async def notify_email(email: str, message: str, background_tasks: BackgroundTasks):
     background_tasks.add_task(send_email, email, message)
     return {"status": "email will be sent in background"}
+
+from fastapi import HTTPException
+from app.storage import create_task, get_task
+from app.tasks import long_running_task
+
+
+@router.post("/process")
+async def start_processing(input_data: dict, background_tasks: BackgroundTasks):
+    task_id = await create_task()
+    background_tasks.add_task(long_running_task, task_id, input_data)
+    return {"task_id": task_id}
+
+
+@router.get("/{task_id}")
+async def get_task_status(task_id: str):
+    task = await get_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task

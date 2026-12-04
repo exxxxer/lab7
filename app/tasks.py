@@ -1,0 +1,14 @@
+import asyncio
+from app.config import settings
+from app.storage import update_task
+
+
+async def long_running_task(task_id: str, input_data: dict):
+    """Имитирует длительную обработку без блокировки event loop."""
+    try:
+        for step in range(1, settings.task_steps + 1):
+            await asyncio.sleep(settings.task_step_delay)
+            await update_task(task_id, "running", {"progress": step, "total": settings.task_steps})
+        await update_task(task_id, "completed", {"output": f"Processed {input_data.get('name', 'unknown')}"})
+    except Exception as exc:
+        await update_task(task_id, "error", {"error": str(exc)})
